@@ -1,0 +1,238 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Admin {
+  id         Int      @id @default(autoincrement())
+  name       String
+  email      String   @unique
+  password   String
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+}
+
+model Subject {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  slug      String   @unique
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  books Book[]
+}
+
+model Publisher {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  slug      String   @unique
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  books Book[]
+}
+
+model Book {
+  id          Int @id @default(autoincrement())
+  subjectId   Int
+  publisherId Int
+
+  isbn  String @unique
+  eisbn String @unique
+
+  title       String
+  authorName  String
+  publishYear Int?
+  binding     String?
+  language    String?
+  pages       Int?
+
+  mrp             Decimal? @db.Decimal(10, 2)
+  discountedPrice Decimal? @db.Decimal(10, 2)
+
+  about    String? @db.LongText
+  contents String? @db.LongText
+
+  imagePath String? // stored path (not public url)
+  pdfPath   String? // stored path (not public url)
+
+  forthcoming Boolean @default(false)
+  newRelease  Boolean @default(false)
+
+  metaTitle       String?
+  metaDescription String?
+  metaKeywords    String?
+
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  subject   Subject   @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  publisher Publisher @relation(fields: [publisherId], references: [id], onDelete: Restrict)
+}
+
+model University {
+  id Int @id @default(autoincrement())
+
+  name       String
+  address    String?
+  city       String?
+  state      String?
+  country    String?
+  postalCode String?
+
+  contactPerson String?
+  email         String? @unique
+  mobile        String?
+
+  username     String @unique
+  passwordHash String
+
+  accessRights UniversityAccessRights @default(LOGIN_BASED)
+
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  ipAddresses    UniversityIp[]
+  assignedEbooks UniversityBook[]
+
+  downloads   UniversityDownload[]
+  resetTokens UniversityResetToken[]
+}
+
+enum UniversityAccessRights {
+  IP_BASED
+  LOGIN_BASED
+  BOTH
+}
+
+model UniversityIp {
+  id           Int      @id @default(autoincrement())
+  universityId Int
+  ipAddress    String   @unique
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  university University @relation(fields: [universityId], references: [id], onDelete: Cascade)
+
+  @@index([universityId])
+}
+
+model UniversityBook {
+  id           Int      @id @default(autoincrement())
+  universityId Int
+  eisbn        String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  university University @relation(fields: [universityId], references: [id], onDelete: Cascade)
+
+  @@unique([universityId, eisbn])
+  @@index([universityId])
+  @@index([eisbn])
+}
+
+model HomeSlider {
+  id        Int      @id @default(autoincrement())
+  imagePath String // stored path (not public url)
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([sortOrder])
+}
+
+model SiteSetting {
+  id Int @id @default(autoincrement())
+
+  companyName   String
+  address       String? @db.LongText
+  contactNumber String?
+  emailAddress  String?
+
+  locationMap String? @db.LongText // google map iframe code (optional)
+
+  cataloguePath String? // stored file path (pdf/xlsx/csv etc)
+
+  facebookUrl  String?
+  xUrl         String?
+  instagramUrl String?
+  linkedInUrl  String?
+
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+}
+
+model Page {
+  id       Int     @id @default(autoincrement())
+  key      String  @unique // internal slug/key (NOT shown in admin)
+  name     String // display name e.g. "About Us"
+  title    String
+  contents String? @db.LongText
+
+  metaTitle       String?
+  metaDescription String? @db.LongText
+  metaKeywords    String? @db.LongText
+
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive])
+}
+
+model Distributor {
+  id      Int     @id @default(autoincrement())
+  name    String
+  address String? @db.LongText
+  email   String
+  phone   String?
+
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([isActive])
+  @@index([name])
+  @@index([email])
+}
+
+model UniversityDownload {
+  id           Int      @id @default(autoincrement())
+  universityId Int
+  eisbn        String
+  ipAddress    String
+  userAgent    String?  @db.LongText
+  deviceType   String?
+  browserName  String?
+  createdAt    DateTime @default(now())
+
+  university University @relation(fields: [universityId], references: [id], onDelete: Cascade)
+
+  @@index([universityId])
+  @@index([eisbn])
+  @@index([ipAddress])
+  @@index([createdAt])
+}
+
+model UniversityResetToken {
+  id           Int       @id @default(autoincrement())
+  universityId Int
+  tokenHash    String    @unique
+  expiresAt    DateTime
+  usedAt       DateTime?
+  createdAt    DateTime  @default(now())
+
+  university University @relation(fields: [universityId], references: [id], onDelete: Cascade)
+
+  @@index([universityId])
+  @@index([expiresAt])
+}
